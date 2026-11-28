@@ -15,15 +15,33 @@ user names and places anywhere (e.g. `~/Downloads/<section>`).
 
 | File | Role |
 | --- | --- |
-| `cdasia_fetch.py` | Engine and CLI. Prepares the section folder, drives the browser, downloads, writes `report.csv`. |
-| `syllabus_parser.py` | Syllabus text → draft yaml (`to_yaml`), and yaml text → validated case list (`validate`). No browser, no I/O beyond its CLI. |
-| `gui.py` | CustomTkinter desktop app. Edits the yaml in place; runs the engine as a child process. |
-| `tui.py` | rich terminal app. Edits the yaml with `$EDITOR`; calls `engine.main()` in-process. |
-| `syllabi/` | Syllabus `.md` files listed by both UIs (any other path can be browsed to). Only `example-*` files are tracked: the example syllabus and its reviewed yaml. |
-| `templates/` | `PROMPT.md` and `SAMPLE-DIGEST-STYLE-TO-FOLLOW.md`: instructions and a style sample for writing the digests (by an AI assistant, from the PDFs). Copied into every section folder. |
+| `src/core/parser.ts` | Pure TS syllabus text → draft YAML (`toYaml`, `parse`, `logicalLines`, `splitCases`, `parseCase`, `matchWords`). Zero Electron imports. |
+| `src/core/cases.ts` | YAML text → validated `Case[]` (`validate()` via `yaml`). |
+| `src/core/pick.ts` | Accent/case folding (`fold()`) and result ranking (`pick()`). |
+| `src/core/section.ts` | Section folder contract (`prepareSection`, `draftCases`, `safeFilename`, `shown`, `report.csv` read/merge/write). |
+| `src/core/paths.ts` | Resolves `templates/` and `syllabi/` in dev (repo root) vs packaged builds (`process.resourcesPath`). |
+| `src/core/pageScripts.ts` | Pure JS snippet strings injected into CDAsia web pages (rows, visibility check, dialog state, Select All). Reusable by a future SwiftUI/`WKWebView` shell. |
+| `src/main/cdasia.ts` | Electron `BrowserWindow` driver (`CdasiaDriver`: `ensureLoggedIn`, `search`, `downloadCase`). |
+| `src/main/run.ts` | Per-case download loop (`runDownload`): emits structured `RunEvent`s, honours `AbortSignal`, `DELAY_S = 4`. |
+| `src/main/ipc.ts` | Typed `ipcMain` handlers connecting the Svelte renderer to core helpers, dialogs, settings, and `runDownload`. |
+| `src/main/settings.ts` | Persists `{ parent, syllabus, recentSyllabi }` in Electron's `userData/settings.json`. |
+| `src/main/index.ts` | App entry point: GUI mode by default, or plain CLI mode when `--dest` / `--help` is passed. |
+| `src/preload/index.ts` | `contextBridge` API exposed as `window.api` (typed in `src/preload/index.d.ts`). |
+| `src/renderer/src/App.svelte` | Svelte 5 desktop UI (form, Review cases / Log tabs, progress bar, system light/dark mode). |
+| `test/` | Vitest suite: golden parser test (`test/fixtures/example-consti-art7-sec16to17.yaml`), `pick`/`fold`, `validate`, report merge. |
+| `syllabi/` | Syllabus `.md` files listed in dev mode (any other path can be browsed to). Only `example-*` files are tracked. |
+| `templates/` | `PROMPT.md` and `SAMPLE-DIGEST-STYLE-TO-FOLLOW.md`: copied into every section folder (and bundled via `extraResources` when packaged). |
 | `docs/diagrams/` | Graphviz sources (`.dot`) for the diagrams here, rendered to `.svg` by `render.sh`. |
-| `settings.json` | Last-used parent folder and syllabus, shared by the UIs. Gitignored. |
-| `.cdasia_profile/` | Chromium profile holding the CDAsia/OpenAthens session cookies. Gitignored; never commit it. |
+| `python/` | Frozen original Python implementation, kept as reference only. |
+
+### Pure core & page-scripts boundary
+
+Everything under `src/core/` is pure TypeScript with **no Electron imports**. Browser DOM interaction is
+split cleanly: `src/core/pageScripts.ts` defines the injected JavaScript strings (row extraction,
+visibility detection, dialog checkbox counting, button coordinates), while `src/main/cdasia.ts` is the
+thin Electron host that executes those strings via `webContents.executeJavaScript`, delivers trusted
+clicks via `webContents.sendInputEvent`, and captures files via `session.on("will-download")`. A future
+native shell (e.g. SwiftUI + `WKWebView`) can reuse `src/core/` directly.
 
 ## Section folder contract
 
@@ -37,13 +55,14 @@ user names and places anywhere (e.g. `~/Downloads/<section>`).
   report.csv               one row per case, merged across runs (keyed by file name)
 ```
 
-`prepare_section()` creates this; `draft_cases()` decides what yaml to show for review: the folder's own
-`cases.yaml` if its `syllabus.md` is identical to the chosen syllabus (keeps earlier edits), else a fresh
-parse.
+`prepareSection()` creates this layout; `draftCases()` decides what YAML to show for review: the folder's
+own `cases.yaml` if its `syllabus.md` is identical to the chosen syllabus (keeps earlier edits), else a
+fresh parse. Section folders created by the original Python version remain 100% compatible (same file
+naming and `report.csv` column order).
 
 ## Case list format
 
-A yaml list; one mapping per case:
+A YAML list; one mapping per case:
 
 | key | meaning |
 | --- | --- |
@@ -54,9 +73,9 @@ A yaml list; one mapping per case:
 | `year` | Preferred among several matching results. |
 | `note` | The prof's note; copied to `report.csv` only. |
 
-`validate()` requires a list, a `name` on each item, and a `citation` or `gr`.
+`validate()` requires a non-empty list, a `name` on each item, and a `citation` or `gr`.
 
-## Syllabus parser
+## Syllabus parser (`src/core/parser.ts`)
 
 The syllabus is text copy-pasted from a PDF, so lines are hard-wrapped and formatting is loose.
 
@@ -89,51 +108,55 @@ Rules:
 Cases cited only by foreign reporter (`418 US 683`), UDK or A.M. number, or `supra` stay as comments.
 It copies the syllabus as written, typos included; the review step is where they get fixed.
 
-## Engine (`cdasia_fetch.py`)
+## Engine (`src/main/cdasia.ts`, `src/main/run.ts`)
 
-`main(argv)` picks the yaml (`--cases`, else `<dest>/cases.yaml`, else parse `--syllabus`), validates it,
-prepares the folder, then for each case:
+`runDownload()` validates the YAML, prepares the section folder, reads any existing `report.csv`, and then
+for each case:
 
 ![Per-case flow in the engine](docs/diagrams/engine.svg)
-
 
 1. Skip if the PDF exists (carry its details over from the previous report).
 2. Search CDAsia by `citation`, then `gr`, via URL (`/?result=true&citation=…` or `&number=…`). A
    citation search returns every decision on that page, which is why `match` exists.
-3. `pick()`: keep results whose title contains a `match` word, prefer `year`, prefer the decision over
-   later resolutions. Several left → take the first, status `check: N matches`.
-4. `download_case()`: open the row (new tab), click `[aria-label=download-button]`. CDAsia either
-   downloads at once (no separate opinions) or opens an *Include Separate Opinions* dialog; then wait for
-   the opinion list to stop growing, *Select All*, verify every box is checked, *Add Selected Opinions*.
-   The page keeps a hidden copy of the dialog, so selectors use `:visible`.
-5. Record a status, sleep `DELAY_S` (4 s) to go easy on the site.
+3. `pick()`: keep results whose title contains a `match` word (`fold()` strips accents), prefer `year`,
+   prefer the decision over later resolutions. Several left → take the first, status `check: N matches`.
+4. `downloadCase()`: click the row (opens a child `BrowserWindow` caught via `setWindowOpenHandler` +
+   `did-create-window`), wait for `[aria-label=download-button]`, and click it using trusted input
+   (`webContents.sendInputEvent` — MUI ignores scripted `el.click()` on this button). CDAsia either starts
+   the download directly via `session.on("will-download")` → `item.setSavePath()` (no separate opinions) or
+   opens a visible *Include Separate Opinions* dialog (checked with `getClientRects().length` and computed
+   style because CDAsia keeps a hidden copy of the dialog in the DOM). The driver waits for the opinion
+   list to stabilise (3 polls 500 ms apart), clicks `#select-all-cb`, verifies every checkbox is checked,
+   and clicks *Add Selected Opinions* via `sendInputEvent`.
+5. Record status, sleep `DELAY_S` (4 s, abort-aware) to go easy on the site.
 
 Failures never stop the run; each gets a reason (no title matched + what CDAsia returned / no results /
-timeout / no citation). Exit code 1 if any case needs attention.
+timeout / no citation). `runDownload()` emits structured `RunEvent` objects (`start`, `log`,
+`login-needed`, `logged-in`, `case`, `done`) instead of forcing the GUI to parse stdout, and honours an
+`AbortSignal` so Stop immediately cancels downloads and closes the CDAsia windows.
 
-**Login.** A persistent Chromium context (`.cdasia_profile/`, headed). `ensure_logged_in()` waits up to
-10 minutes for CDAsia's search box (`#input-Number`), so an OpenAthens login in that window just works.
-On a campus network with IP-based access no login is needed. `BASE` comes from the `CDASIA_URL`
-environment variable (default: the OpenAthens proxy the tool was built with), so other institutions'
-proxies work without code changes.
+**Login & session.** CDAsia runs in a headed Electron `BrowserWindow` using partition `persist:cdasia`,
+stored in Electron's `userData` directory outside the repository. The session User-Agent strips the
+`Electron/<ver>` and app tokens so OpenAthens SAML handoffs (e.g. Google or Microsoft SSO) accept the
+browser as plain Chrome. `ensureLoggedIn()` checks for `#input-Number` for 15 s, then waits up to 10
+minutes for manual login. `BASE` comes from `CDASIA_URL` (default: the OpenAthens proxy the tool was built
+with).
 
 ## UIs
 
-- **GUI** runs `cdasia_fetch.py` with `python -u` in a subprocess; a reader thread puts stdout lines on a
-  queue that the Tk loop drains every 100 ms. Progress counts lines matching `[NN] name:`. Stop =
-  `terminate()`. The yaml editor is validated 400 ms after typing stops.
-- **TUI** writes the draft to `<dest>/cases.yaml`, shows it (syntax + table), loops on
-  download / edit / regenerate / quit, then calls `engine.main()` directly and prints the report.
-
-Both communicate with the engine only through its CLI arguments and the section folder, so the engine
-stays usable on its own.
+- **Desktop GUI (`src/renderer/src/App.svelte`)** communicates with `src/main/ipc.ts` through the typed
+  `contextBridge` API in `src/preload/index.ts`. The YAML editor validates 400 ms after typing stops;
+  Download starts `runDownload()` in the main process and streams `RunEvent` messages back over IPC;
+  Stop triggers the `AbortController`; Open folder calls `shell.openPath`. Follows system light/dark mode.
+- **CLI mode (`src/main/index.ts`)** activates when `--dest` (or `--help`) is passed (`npm run cli -- ...`).
+  It runs Electron without opening the Svelte main window (only the CDAsia window opens for login and
+  downloading), prints the `log` events to stdout, and exits with code 1 if any case needs attention.
 
 ## Environment
 
-macOS, Homebrew Python 3.13 venv (`.venv`), `python-tk@3.13` for Tk 9, Playwright's bundled Chromium.
-Dependencies: `playwright`, `pyyaml`, `customtkinter`, `rich`. Paths printed by the engine and the GUI
-show the home folder as `~` (`shown()`), and "Open folder" uses `open`, `xdg-open` or `os.startfile`
-depending on the platform.
+Node.js 22+, TypeScript, Electron (`electron-vite`), Svelte 5, Vitest, `electron-builder`.
+Runtime dependencies: `yaml`, `csv-parse`, `csv-stringify`.
+Paths shown in UI/logs abbreviate the home directory as `~` (`shown()`).
 
 ## Editing the diagrams
 
