@@ -32,10 +32,10 @@ HERE = Path(__file__).resolve().parent
 # set CDASIA_URL, e.g. CDASIA_URL=https://cdasiaonline.com
 BASE = os.environ.get("CDASIA_URL", "https://cdasiaonline-com.ap2.proxy.openathens.net").rstrip("/")
 PROFILE = HERE / ".cdasia_profile"
-SYLLABI = HERE / "syllabi"
+SYLLABI = HERE.parent / "syllabi"
 SETTINGS = HERE / "settings.json"  # remembers the UIs' last choices
 DELAY_S = 4  # pause between cases, to go easy on the site
-TEMPLATES = HERE / "templates"  # copied into every section folder, for writing the digests
+TEMPLATES = HERE.parent / "templates"  # copied into every section folder, for writing the digests
 DIGEST_FILES = ("PROMPT.md", "SAMPLE-DIGEST-STYLE-TO-FOLLOW.md")
 
 
