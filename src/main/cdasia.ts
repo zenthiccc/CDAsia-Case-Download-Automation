@@ -86,6 +86,11 @@ async function waitFor<T>(
   return null
 }
 
+const DEBUG = process.env.CDASIA_DEBUG === '1'
+function dbg(msg: string): void {
+  if (DEBUG) console.error(`[cdasia] ${msg}`)
+}
+
 /**
  * Send trusted mouse input events at viewport coordinates.
  * Proven necessary for CDAsia's MUI download button and dialog buttons where DOM el.click() is ignored.
@@ -94,6 +99,8 @@ async function trustedClickAt(wc: WebContents, pt: Point, signal?: AbortSignal):
   if (wc.isDestroyed()) throw new Error('Browser window closed')
   const x = Math.round(pt.x)
   const y = Math.round(pt.y)
+  wc.focus()
+  dbg(`sendInputEvent click at (${x}, ${y})`)
   wc.sendInputEvent({ type: 'mouseMove', x, y })
   await abortableSleep(50, signal)
   wc.sendInputEvent({ type: 'mouseDown', x, y, button: 'left', clickCount: 1 })
@@ -192,9 +199,11 @@ export class CdasiaDriver {
   async search(query: Record<string, string>, signal?: AbortSignal): Promise<SearchRow[] | null> {
     const win = this.requireMain()
     const wc = win.webContents
+    const url = searchUrl(query)
+    dbg(`search: ${url}`)
 
-    await win.loadURL(searchUrl(query)).catch(() => {
-      // Allow waitFor to observe readiness or timeout cleanly.
+    await win.loadURL(url).catch((err) => {
+      dbg(`search loadURL err: ${err instanceof Error ? err.message : String(err)}`)
     })
 
     const ready = await waitFor(
@@ -208,10 +217,14 @@ export class CdasiaDriver {
       signal,
       500
     )
-    if (!ready) return null
+    if (!ready) {
+      dbg(`search timed out; current URL: ${wc.getURL()}`)
+      return null
+    }
 
     await abortableSleep(1000, signal)
     const rows = await safeEval<SearchRow[]>(wc, READ_ROWS)
+    dbg(`search found ${(rows ?? []).length} rows`)
     return rows ?? []
   }
 
@@ -313,9 +326,12 @@ export class CdasiaDriver {
       try {
         const dlBtnRect = await safeEval<Point | null>(docWc, GET_DOWNLOAD_BUTTON_RECT)
         if (!dlBtnRect) throw new Error('could not locate download button')
+        dbg(`clicking download button at (${dlBtnRect.x}, ${dlBtnRect.y})`)
         await trustedClickAt(docWc, dlBtnRect, signal)
 
         let opinions: string[] = []
+        let retried = false
+        const clickedAt = Date.now()
         const deadline = Date.now() + 180_000
 
         while (!downloadStarted && Date.now() < deadline) {
@@ -324,6 +340,7 @@ export class CdasiaDriver {
 
           const hasDialog = await safeEval<boolean>(docWc, HAS_VISIBLE_DIALOG)
           if (hasDialog) {
+            dbg('visible Separate Opinions dialog detected')
             // The opinion list loads after the dialog appears; wait until it stops growing.
             let last = -1
             let stable = 0
@@ -336,6 +353,7 @@ export class CdasiaDriver {
             }
 
             opinions = (await safeEval<string[]>(docWc, READ_DIALOG_OPINIONS)) ?? []
+            dbg(`opinions found: ${opinions.length}`)
 
             const sel = await safeEval<SelectAllResult | null>(docWc, SELECT_ALL_OPINIONS)
             await abortableSleep(300, signal)
@@ -357,6 +375,15 @@ export class CdasiaDriver {
             }
             await trustedClickAt(docWc, addBtnRect, signal)
             break
+          }
+
+          if (!retried && Date.now() - clickedAt > 10_000) {
+            retried = true
+            const retryRect = await safeEval<Point | null>(docWc, GET_DOWNLOAD_BUTTON_RECT)
+            if (retryRect) {
+              dbg('retrying download button click after 10s')
+              await trustedClickAt(docWc, retryRect, signal)
+            }
           }
 
           await abortableSleep(500, signal)

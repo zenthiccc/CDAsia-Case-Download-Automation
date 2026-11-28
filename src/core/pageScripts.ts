@@ -74,10 +74,14 @@ export function clickRowScript(index: number): string {
   })()`
 }
 
-export const HAS_DOWNLOAD_BUTTON = `Boolean(document.querySelector('[aria-label="download-button"]'))`
+export const HAS_DOWNLOAD_BUTTON = `(() => {
+  ${IS_VISIBLE_HELPER}
+  return Array.from(document.querySelectorAll('[aria-label="download-button"]')).some(isVisible);
+})()`
 
 export const GET_DOWNLOAD_BUTTON_RECT = `(() => {
-  const btn = document.querySelector('[aria-label="download-button"]');
+  ${IS_VISIBLE_HELPER}
+  const btn = Array.from(document.querySelectorAll('[aria-label="download-button"]')).find(isVisible);
   if (!btn) return null;
   btn.scrollIntoView({ block: "center" });
   const r = btn.getBoundingClientRect();
