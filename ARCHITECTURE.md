@@ -64,17 +64,29 @@ The syllabus is text copy-pasted from a PDF, so lines are hard-wrapped and forma
 
 Rules:
 
-1. **Rejoin wrapped lines.** A line is appended to the previous case while that case has an unclosed `(`
-   *and* the line starts in lowercase or punctuation (wrapped notes do; headings start uppercase), is not
-   a bullet, and has no citation of its own.
-2. **A case is a line with a citation or G.R. No.** Patterns: `<vol> SCRA|PHIL|O.G. <page>`,
-   `G.R. No(s). [L-]<n>`, and a bare `<vol> <page> [year]` (reporter missing; assumed SCRA and marked
-   `# CHECK:`). Every other line becomes a `#` comment, so headings stay visible during review.
-3. **Fields.** `name` = text before the first citation/G.R. (bullets, `OPTIONAL:` and trailing dashes
-   stripped; `OPTIONAL` appended as `(OPTIONAL)`). `note` = the parenthesised text after it. `year` from
-   `[1993]` or a written date. `match` = up to four distinctive words from the party names (stop-words
-   such as *People*, *Republic*, *CA*, *Jr*, *III* excluded).
+1. **Rejoin wrapped lines.** A line is appended to the previous one when
+   - it starts with a citation, G.R. No. or `[year]` (the name wrapped before the citation), or the previous
+     line ends mid-citation/name (`G.R.`, `No.`, `v.`, `–`, `&`, `and`); a trailing `-` joins without a
+     space (`E-` + `02235`);
+   - the previous line is a case ending in `,` and this line looks like the rest of the date/number list
+     (starts lowercase/digit, a month, or `E-02142`); or
+   - the previous case has an unclosed `(` and this line starts lowercase/punctuation or closes the note
+     (`LGUs)`), is not a bullet, and has no citation of its own.
 
+   Lines that are only a page number are dropped.
+2. **A case is a line with a citation or G.R. No.** Patterns: `<vol> SCRA|PHIL|O.G. <page>`,
+   `G.R. [No(s).] [L-|E-]<n>` (also `GR 179271`), and a bare `<vol> <page> [year]` (reporter missing;
+   assumed SCRA and marked `# CHECK:`). Every other line becomes a `#` comment, so headings stay visible
+   during review. A line naming two cases (`A v. B, GR 1; C v. D, GR 2`, `… [2004] and C v. D – …`) is
+   split at the `;`/`and` when both sides have a citation and the right side has its own `X v. Y`, so
+   `… and MR – 219 SCRA 326` stays with its case.
+3. **Fields.** `name` = text before the first citation/G.R. (bullets, `OPTIONAL:`/`(NEW)` tags and trailing
+   dashes stripped; tags appended as `(OPTIONAL)`/`(NEW)`; lead-ins like `See also:`/`Read with` moved to
+   `note`). `note` = the parenthesised text after it. `year` from `[1993]` or a written date. `match` = up
+   to four distinctive words from the party names (stop-words such as *People*, *Republic*, *CA*, *Jr*,
+   *III* excluded). A case with no name left is marked `# CHECK:` and named after its citation.
+
+Cases cited only by foreign reporter (`418 US 683`), UDK or A.M. number, or `supra` stay as comments.
 It copies the syllabus as written, typos included; the review step is where they get fixed.
 
 ## Engine (`cdasia_fetch.py`)

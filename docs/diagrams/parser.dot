@@ -5,20 +5,29 @@ digraph parser {
   edge  [color="#555555", fontname="Helvetica", fontsize=9];
 
   line  [label="next non-empty line", shape=oval, fillcolor="#f5f5f5", color="#888888"];
-  open  [label="previous line is a case\nwith an unclosed \"(\" ?", shape=diamond, fillcolor="#fff7e0", color="#c9a227"];
-  cont  [label="starts lowercase/punctuation,\nnot a bullet, no citation?", shape=diamond, fillcolor="#fff7e0", color="#c9a227"];
-  join  [label="append to previous case\n(wrapped note)", fillcolor="#e8f6ec", color="#3c9a5f"];
+  wrap  [label="starts with a citation / [year],\nor previous line ends mid-citation\n(G.R. / No. / v. / – / & / and)?", shape=diamond, fillcolor="#fff7e0", color="#c9a227"];
+  open  [label="previous line is a case ending in \",\"\nor with an unclosed \"(\" ?", shape=diamond, fillcolor="#fff7e0", color="#c9a227"];
+  cont  [label="looks like the rest of it?\n(date/number after \",\";\nlowercase or closing \")\" in a note)", shape=diamond, fillcolor="#fff7e0", color="#c9a227"];
+  join  [label="append to previous line\n(wrapped citation or note)", fillcolor="#e8f6ec", color="#3c9a5f"];
+  page  [label="only a page number?", shape=diamond, fillcolor="#fff7e0", color="#c9a227"];
+  drop  [label="dropped", fillcolor="#f5f5f5", color="#888888"];
+  split [label="names two cases?\n(\"; C v. D\" / \"and C v. D\", both cited)\n→ one case each", fillcolor="#eef3fb", color="#4a6fa5"];
   hascase [label="has citation\n(SCRA / PHIL / O.G. / bare vol page)\nor G.R. No.?", shape=diamond, fillcolor="#fff7e0", color="#c9a227"];
   case  [label="case:\nname = text before citation\nnote = (…) after it\nyear = [YYYY] or date\nmatch = distinctive party words", fillcolor="#e8f6ec", color="#3c9a5f"];
   check [label="# CHECK: comment\n(reporter assumed SCRA)", fillcolor="#fbeaea", color="#c0392b"];
   head  [label="# heading comment\n(kept for context)", fillcolor="#f5f5f5", color="#888888"];
 
-  line -> open;
+  line -> wrap;
+  wrap -> join [label="yes"];
+  wrap -> open [label="no"];
   open -> cont [label="yes"];
-  open -> hascase [label="no"];
+  open -> page [label="no"];
   cont -> join [label="yes"];
-  cont -> hascase [label="no"];
-  hascase -> case [label="yes"];
+  cont -> page [label="no"];
+  page -> drop [label="yes"];
+  page -> hascase [label="no"];
+  hascase -> split [label="yes"];
+  split -> case;
   hascase -> head [label="no"];
   case -> check [style=dashed, label="bare citation"];
 }

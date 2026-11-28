@@ -169,10 +169,15 @@ class App(ctk.CTk):
         syllabus, dest = self.syllabus_paths.get(self.syllabus_var.get()), self._dest()
         if not syllabus:
             return
-        if fresh:
-            text, saved = syllabus_parser.to_yaml(syllabus.read_text(), syllabus.name), False
-        else:
-            text, saved = engine.draft_cases(syllabus, dest or Path("/nonexistent"))
+        try:
+            if fresh:
+                text, saved = syllabus_parser.to_yaml(syllabus.read_text(), syllabus.name), False
+            else:
+                text, saved = engine.draft_cases(syllabus, dest or Path("/nonexistent"))
+        except Exception as e:  # a parser bug shouldn't fail silently in a Tk callback
+            self.check_label.configure(text=f"✗ Couldn't read {syllabus.name}: {type(e).__name__}: {e}",
+                                       text_color=("#c0392b", "#e74c3c"))
+            return
         self.editor.delete("1.0", "end")
         self.editor.insert("1.0", text)
         self.editor.edit_reset()

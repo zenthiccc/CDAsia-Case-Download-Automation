@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-10
+
+### Syllabus parser
+- Fixed a crash (GUI did nothing) when a case's citation wrapped onto its own line; the GUI now shows
+  parser errors instead of failing silently.
+- Rejoins citations split across lines (`G.R. No.` / `227670`, `November 23,` / `2021`, `E-` / `02235`,
+  notes whose last line starts uppercase) and drops bare page numbers.
+- Recognises `GR 179271` / `G.R. 196596` (no "No.") and lettered docket numbers (`E-02219`).
+- Splits lines naming two cases (`A v. B, GR 1; C v. D, GR 2`); `(NEW)` handled like `OPTIONAL:`;
+  `See also:` / `Read with` moved from the name to the note.
+
 ## 2026-10-31
 
 ### GUI

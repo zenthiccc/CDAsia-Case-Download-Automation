@@ -28,8 +28,9 @@ digest step described in `PROMPT.md`.
 - Citation-only cases have no fallback if the citation is wrong; the parser can't look up G.R. Nos.
 - Broad `match` words (e.g. *Lim*, *Torres*) can match a different case on the same SCRA page; the report
   flags these as `check: N matches`.
-- Lines whose case name wraps *before* the citation, or headings that start in lowercase, can be
-  mis-joined by the parser.
+- Headings that start in lowercase can be mis-joined by the parser, and text the PDF copy put out of order
+  (the end of a citation a few lines down) stays a comment.
+- Cases cited only by A.M./UDK number or a foreign reporter aren't recognised; add them to the yaml by hand.
 - Selectors depend on CDAsia's current UI; a site redesign breaks `download_case()`.
 - Only tested on macOS. Windows/Linux paths exist (`os.startfile`/`xdg-open`, fonts) but are untested.
 - No automated tests; the parser is the easiest place to add them (syllabus text in, yaml out).
