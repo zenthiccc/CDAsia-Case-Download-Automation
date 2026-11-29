@@ -156,6 +156,10 @@ npm run dev         # Electron + Vite dev mode with HMR
 npm run dist        # build unsigned installer (.dmg / .exe)
 ```
 
+GitHub Actions workflows are in `.github/workflows/`:
+- `ci.yml` runs tests, typecheck, and `electron-vite build` on pushes and pull requests.
+- `release.yml` builds macOS (`.dmg`, arm64 + x64) and Windows (`.exe`) installers on manual dispatch or `v*` tags (attaching them to a GitHub Release on tags).
+
 ## Project layout
 
 ```
