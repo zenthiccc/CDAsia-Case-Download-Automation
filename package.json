@@ -19,9 +19,9 @@
     "typecheck": "npm run typecheck:node && npm run svelte-check",
     "build": "npm run typecheck && electron-vite build",
     "test": "vitest run",
-    "dist": "npm run build && electron-builder",
-    "dist:mac": "npm run build && electron-builder --mac",
-    "dist:win": "npm run build && electron-builder --win"
+    "dist": "npm run build && electron-builder --publish never",
+    "dist:mac": "npm run build && electron-builder --mac --publish never",
+    "dist:win": "npm run build && electron-builder --win --publish never"
   },
   "dependencies": {
     "csv-parse": "^6.1.0",

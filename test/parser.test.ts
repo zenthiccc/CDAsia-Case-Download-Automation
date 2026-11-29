@@ -11,7 +11,8 @@ describe('parser', () => {
     const fixturePath = path.join(REPO_ROOT, 'test', 'fixtures', 'example-consti-art7-sec16to17.yaml')
 
     const syllabusText = fs.readFileSync(syllabusPath, 'utf8')
-    const expected = fs.readFileSync(fixturePath, 'utf8')
+    // Normalize CRLF on Windows checkouts (core.autocrlf=true) since toYaml emits LF.
+    const expected = fs.readFileSync(fixturePath, 'utf8').replace(/\r\n/g, '\n')
     const actual = toYaml(syllabusText, path.basename(syllabusPath))
 
     expect(actual).toBe(expected)
