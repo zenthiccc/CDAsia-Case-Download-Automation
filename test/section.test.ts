@@ -29,8 +29,9 @@ afterEach(() => {
 })
 
 describe('section helpers', () => {
-  it('sanitizes filenames and formats home paths with ~', () => {
+  it('sanitizes filenames (including Windows trailing dots) and formats home paths with ~', () => {
     expect(safeFilename('A/B:C*D?"<E>|  ')).toBe('ABCDE')
+    expect(safeFilename('Case Inc... ')).toBe('Case Inc')
     expect(shown(path.join(os.homedir(), 'Downloads', 'consti'))).toBe('~/Downloads/consti')
   })
 
@@ -123,5 +124,18 @@ describe('section helpers', () => {
     expect(merged['01 - Case One.pdf'].status).toBe('ok')
     expect(merged['02 - Case Two.pdf'].opinions).toBe('Op A; Op B')
     expect(merged['02 - Case Two.pdf'].note).toBe('note, with comma')
+  })
+
+  it('reads report.csv saved with a UTF-8 BOM (e.g. edited in Excel)', () => {
+    const dir = makeTmpDir()
+    const reportPath = path.join(dir, 'report.csv')
+    fs.writeFileSync(
+      reportPath,
+      '\uFEFFno,case,note,status,matched,ref,date,opinions,file\n1,Flores,,ok,Flores v. Drilon,G.R. No. 104732,1993,,01 - Flores.pdf\n',
+      'utf8'
+    )
+    const rows = readReport(reportPath)
+    expect(rows['01 - Flores.pdf'].no).toBe('1')
+    expect(rows['01 - Flores.pdf'].ref).toBe('G.R. No. 104732')
   })
 })
