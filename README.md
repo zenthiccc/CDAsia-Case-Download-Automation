@@ -146,7 +146,7 @@ A missing case never stops the run; `report.csv` records why:
 own Chromium, so no separate browser install is required).
 
 ```sh
-git clone https://github.com/<owner>/<repo>.git
+git clone https://github.com/zenthiccc/CDAsia-Case-Download-Automation.git
 cd CDAsia-Case-Download-Automation
 npm install
 npm start

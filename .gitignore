@@ -16,8 +16,12 @@ settings.json
 syllabi/*
 !syllabi/example-*
 
-# Never publish downloaded cases
+# Never publish downloaded cases or installer artifacts
 *.pdf
+*.part
+*.dmg
+*.exe
+*.blockmap
 
 # Editor / OS / local agent tooling
 .DS_Store

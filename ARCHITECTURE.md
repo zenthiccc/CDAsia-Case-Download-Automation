@@ -20,6 +20,8 @@ user names and places anywhere (e.g. `~/Downloads/<section>`).
 | `src/core/pick.ts` | Accent/case folding (`fold()`) and result ranking (`pick()`). |
 | `src/core/section.ts` | Section folder contract (`prepareSection`, `draftCases`, `safeFilename`, `shown`, `report.csv` read/merge/write). |
 | `src/core/paths.ts` | Resolves `templates/` and `syllabi/` in dev (repo root) vs packaged builds (`process.resourcesPath`). |
+| `src/core/site.ts` | CDAsia base URL (`CDASIA_URL`), search query builder (`searchUrl`), and Chrome User-Agent normaliser (`toChromeUserAgent`). |
+| `src/core/abort.ts` | Cancellation primitives (`AbortError`, `abortableSleep`, cancellable `timeout`). |
 | `src/core/pageScripts.ts` | Pure JS snippet strings injected into CDAsia web pages (rows, visibility check, dialog state, Select All). Reusable by a future SwiftUI/`WKWebView` shell. |
 | `src/main/cdasia.ts` | Electron `BrowserWindow` driver (`CdasiaDriver`: `ensureLoggedIn`, `search`, `downloadCase`). |
 | `src/main/run.ts` | Per-case download loop (`runDownload`): emits structured `RunEvent`s, honours `AbortSignal`, `DELAY_S = 4`. |

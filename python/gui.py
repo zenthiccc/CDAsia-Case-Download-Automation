@@ -57,7 +57,7 @@ class App(ctk.CTk):
         card.grid_columnconfigure(1, weight=1)
 
         self.syllabus_var = ctk.StringVar()
-        self.parent_var = ctk.StringVar(value=self.settings.get("parent", str(engine.HERE.parent)))
+        self.parent_var = ctk.StringVar(value=self.settings.get("parent", str(engine.HERE.parent.parent)))
         self.name_var = ctk.StringVar()
 
         self._label(card, "Syllabus (.md)", 0)
