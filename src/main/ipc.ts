@@ -25,7 +25,15 @@ export function abortActiveRun(): void {
 function buildSyllabiList(): SyllabusEntry[] {
   const paths = getAppPaths()
   const settings = loadSettings()
-  const map = new Map<string, string>()
+  const seen = new Set<string>()
+  const entries: SyllabusEntry[] = []
+
+  const add = (filePath: string): void => {
+    const resolved = path.resolve(filePath)
+    if (seen.has(resolved) || !fs.existsSync(resolved)) return
+    seen.add(resolved)
+    entries.push({ name: path.basename(resolved), path: resolved })
+  }
 
   if (paths.syllabiDir && fs.existsSync(paths.syllabiDir)) {
     const files = fs
@@ -33,21 +41,24 @@ function buildSyllabiList(): SyllabusEntry[] {
       .filter((f) => f.endsWith('.md'))
       .sort()
     for (const f of files) {
-      map.set(f, path.join(paths.syllabiDir, f))
+      add(path.join(paths.syllabiDir, f))
     }
   }
 
-  const extras = [settings.syllabus, ...(settings.recentSyllabi ?? [])].filter(
-    (p): p is string => Boolean(p)
+  for (const p of [settings.syllabus, ...(settings.recentSyllabi ?? [])]) {
+    if (p) add(p)
+  }
+
+  // Disambiguate duplicate basenames (e.g. two syllabus.md files from different folders).
+  const counts = new Map<string, number>()
+  for (const e of entries) {
+    counts.set(e.name, (counts.get(e.name) ?? 0) + 1)
+  }
+  return entries.map((e) =>
+    (counts.get(e.name) ?? 0) > 1
+      ? { ...e, name: `${e.name} (${path.basename(path.dirname(e.path))})` }
+      : e
   )
-  for (const p of extras) {
-    if (fs.existsSync(p)) {
-      const name = path.basename(p)
-      if (!map.has(name)) map.set(name, p)
-    }
-  }
-
-  return Array.from(map.entries()).map(([name, filePath]) => ({ name, path: filePath }))
 }
 
 export function registerIpcHandlers(getMainWindow: () => BrowserWindow | null): void {

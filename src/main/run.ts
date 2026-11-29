@@ -1,7 +1,8 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+import { abortableSleep, isAbort } from '../core/abort'
 import { validate, type Case } from '../core/cases'
-import { pick } from '../core/pick'
+import { pick, type SearchRow } from '../core/pick'
 import {
   prepareSection,
   readReport,
@@ -10,7 +11,7 @@ import {
   writeReport,
   type ReportRow
 } from '../core/section'
-import { AbortError, abortableSleep, CdasiaDriver } from './cdasia'
+import { CdasiaDriver } from './cdasia'
 
 export const DELAY_S = 4
 
@@ -38,6 +39,15 @@ export type RunEvent =
       exitCode: number
     }
 
+/** Minimal browser driver interface so `runDownload` can be unit-tested without Electron. */
+export interface Driver {
+  open(): void
+  ensureLoggedIn(signal?: AbortSignal, onLoginNeeded?: () => void): Promise<boolean>
+  search(query: Record<string, string>, signal?: AbortSignal): Promise<SearchRow[] | null>
+  downloadCase(rowIndex: number, destPath: string, signal?: AbortSignal): Promise<string[]>
+  close(): void
+}
+
 export interface RunOptions {
   dest: string
   casesText: string
@@ -45,6 +55,12 @@ export interface RunOptions {
   only?: string
   signal?: AbortSignal
   onEvent?: (event: RunEvent) => void
+  /** Override for tests; defaults to a real Electron `CdasiaDriver`. */
+  driver?: Driver
+  /** Override pause between cases in ms (for tests); defaults to `DELAY_S * 1000`. */
+  delayMs?: number
+  /** Override templates dir (for tests). */
+  templatesDir?: string
 }
 
 export interface RunResult {
@@ -61,19 +77,29 @@ function pad2(n: number): string {
 }
 
 export async function runDownload(options: RunOptions): Promise<RunResult> {
-  const { dest, casesText, syllabusPath, only, signal, onEvent } = options
+  const {
+    dest,
+    casesText,
+    syllabusPath,
+    only,
+    signal,
+    onEvent,
+    delayMs = DELAY_S * 1000,
+    templatesDir
+  } = options
   const emit = (ev: RunEvent): void => onEvent?.(ev)
   const log = (text: string, level: LogLevel = 'info'): void => emit({ type: 'log', text, level })
 
   const cases: Case[] = validate(casesText)
-  const out = prepareSection(dest, casesText, syllabusPath)
+  const out = prepareSection(dest, casesText, syllabusPath, templatesDir)
   const casesDir = path.join(out, 'cases')
   const reportPath = path.join(out, 'report.csv')
 
-  const matchingCount = only
-    ? cases.filter((c) => c.name.toLowerCase().includes(only.toLowerCase())).length
-    : cases.length
+  const targets = cases
+    .map((c, idx) => ({ c, i: idx + 1 }))
+    .filter(({ c }) => !only || c.name.toLowerCase().includes(only.toLowerCase()))
 
+  const matchingCount = targets.length
   emit({ type: 'start', dest: out, total: matchingCount })
   log(`Section folder: ${shown(out)}`, 'info')
 
@@ -81,15 +107,18 @@ export async function runDownload(options: RunOptions): Promise<RunResult> {
   const results: ReportRow[] = []
   let doneCount = 0
   let aborted = false
+  let driverOpened = false
 
-  const driver = new CdasiaDriver()
+  const driver: Driver = options.driver ?? new CdasiaDriver()
   const onAbort = (): void => {
-    driver.close()
+    if (driverOpened) driver.close()
   }
   signal?.addEventListener('abort', onAbort, { once: true })
 
-  try {
+  const ensureBrowserReady = async (): Promise<void> => {
+    if (driverOpened) return
     driver.open()
+    driverOpened = true
     const neededLogin = await driver.ensureLoggedIn(signal, () => {
       emit({ type: 'login-needed' })
       log(
@@ -102,19 +131,16 @@ export async function runDownload(options: RunOptions): Promise<RunResult> {
       emit({ type: 'logged-in' })
       log('>>> Logged in.\n', 'note')
     }
+  }
 
-    for (let idx = 0; idx < cases.length; idx++) {
+  try {
+    for (let tIdx = 0; tIdx < targets.length; tIdx++) {
       if (signal?.aborted) {
         aborted = true
         break
       }
-      const i = idx + 1
-      const c = cases[idx]
+      const { c, i } = targets[tIdx]
       const name = c.name
-      if (only && !name.toLowerCase().includes(only.toLowerCase())) {
-        continue
-      }
-
       const nn = pad2(i)
       const file = `${nn} - ${safeFilename(name)}.pdf`
       const destPdf = path.join(casesDir, file)
@@ -146,7 +172,9 @@ export async function runDownload(options: RunOptions): Promise<RunResult> {
         continue
       }
 
-      let hits: ReturnType<typeof pick> = []
+      await ensureBrowserReady()
+
+      let hits: SearchRow[] = []
       const seen: string[] = []
       let timedOut = false
 
@@ -203,11 +231,13 @@ export async function runDownload(options: RunOptions): Promise<RunResult> {
         rec.status += 'ok'
         log(`${prefix}saved (${opinions.length} separate opinion(s) included)`, 'ok')
       } catch (err) {
-        if (err instanceof AbortError || signal?.aborted) {
+        if (isAbort(err, signal)) {
           aborted = true
           break
         }
-        const msg = (err instanceof Error ? err.message : String(err)).split(/\r?\n/)[0].slice(0, 200)
+        const msg = (err instanceof Error ? err.message : String(err))
+          .split(/\r?\n/)[0]
+          .slice(0, 200)
         rec.status += `error: ${msg}`
         log(`${prefix}FAILED: ${rec.status}`, 'bad')
       }
@@ -216,25 +246,28 @@ export async function runDownload(options: RunOptions): Promise<RunResult> {
       doneCount++
       emit({ type: 'case', i, done: doneCount, total: matchingCount, name, status: rec.status })
 
-      try {
-        await abortableSleep(DELAY_S * 1000, signal)
-      } catch (err) {
-        if (err instanceof AbortError || signal?.aborted) {
-          aborted = true
-          break
+      // Pause between cases (skip the trailing wait after the last case).
+      if (tIdx < targets.length - 1 && delayMs > 0) {
+        try {
+          await abortableSleep(delayMs, signal)
+        } catch (err) {
+          if (isAbort(err, signal)) {
+            aborted = true
+            break
+          }
+          throw err
         }
-        throw err
       }
     }
   } catch (err) {
-    if (err instanceof AbortError || signal?.aborted) {
+    if (isAbort(err, signal)) {
       aborted = true
     } else {
       throw err
     }
   } finally {
     signal?.removeEventListener('abort', onAbort)
-    driver.close()
+    if (driverOpened) driver.close()
     if (results.length > 0 || Object.keys(previous).length > 0) {
       writeReport(reportPath, previous, results)
     }
@@ -249,6 +282,8 @@ export async function runDownload(options: RunOptions): Promise<RunResult> {
 
   if (aborted) {
     log('\nStopped.', 'note')
+  } else if (only && matchingCount === 0) {
+    log(`\nNo cases matched --only "${only}".`, 'note')
   } else {
     log(
       `\nDone. ${okCount} ok/skipped, ${badCount} need attention. Report: ${shown(reportPath)}`,

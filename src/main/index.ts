@@ -69,16 +69,21 @@ async function runCli(args: CliArgs): Promise<void> {
   const dest = path.resolve(expandHome(args.dest))
   const existingYaml = path.join(dest, 'cases.yaml')
   let casesText: string
-
-  if (args.cases) {
-    casesText = fs.readFileSync(path.resolve(expandHome(args.cases)), 'utf8')
-  } else if (fs.existsSync(existingYaml)) {
-    casesText = fs.readFileSync(existingYaml, 'utf8')
-  } else if (args.syllabus) {
-    const sylPath = path.resolve(expandHome(args.syllabus))
-    casesText = toYaml(fs.readFileSync(sylPath, 'utf8'), path.basename(sylPath))
-  } else {
-    console.error('error: give --syllabus or --cases')
+  try {
+    if (args.cases) {
+      casesText = fs.readFileSync(path.resolve(expandHome(args.cases)), 'utf8')
+    } else if (fs.existsSync(existingYaml)) {
+      casesText = fs.readFileSync(existingYaml, 'utf8')
+    } else if (args.syllabus) {
+      const sylPath = path.resolve(expandHome(args.syllabus))
+      casesText = toYaml(fs.readFileSync(sylPath, 'utf8'), path.basename(sylPath))
+    } else {
+      console.error('error: give --syllabus or --cases')
+      app.exit(2)
+      return
+    }
+  } catch (err) {
+    console.error(`error: ${err instanceof Error ? err.message : String(err)}`)
     app.exit(2)
     return
   }
@@ -131,9 +136,19 @@ function createMainWindow(): void {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: true
     }
   })
+
+  // Prevent dropped files/links from navigating the Svelte UI window away from the app.
+  win.webContents.on('will-navigate', (event) => {
+    const url = event.url
+    if (process.env.ELECTRON_RENDERER_URL && url.startsWith(process.env.ELECTRON_RENDERER_URL)) {
+      return
+    }
+    event.preventDefault()
+  })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
   win.on('closed', () => {
     abortActiveRun()
@@ -162,9 +177,13 @@ app.whenReady().then(() => {
   createMainWindow()
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
+    if (!mainWindow || mainWindow.isDestroyed()) {
       createMainWindow()
     }
+  })
+
+  app.on('before-quit', () => {
+    abortActiveRun()
   })
 })
 

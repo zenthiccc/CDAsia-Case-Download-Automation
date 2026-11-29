@@ -53,7 +53,8 @@ export function shown(p: string): string {
 }
 
 export function safeFilename(s: string): string {
-  return s.replace(/[\\/:*?"<>|]+/g, '').trim()
+  // Strip Windows/macOS forbidden characters and trailing dots/spaces (invalid on Windows).
+  return s.replace(/[\\/:*?"<>|]+/g, '').replace(/[. ]+$/, '').trim()
 }
 
 /**
@@ -118,6 +119,7 @@ export function readReport(reportPath: string): Record<string, ReportRow> {
   if (!content.trim()) return {}
   const rows = parseCsv(content, {
     columns: true,
+    bom: true,
     skip_empty_lines: true,
     relax_column_count: true
   }) as Record<string, string>[]
@@ -153,7 +155,7 @@ export function mergeReportRows(
   for (const r of results) {
     merged[r.file] = r
   }
-  return Object.values(merged).sort((a, b) => Number(a.no) - Number(b.no))
+  return Object.values(merged).sort((a, b) => (Number(a.no) || 0) - (Number(b.no) || 0))
 }
 
 export function writeReport(
