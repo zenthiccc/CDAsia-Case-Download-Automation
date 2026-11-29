@@ -1,4 +1,4 @@
-// How syllabus_parser.py classifies each line of pasted syllabus text. Render with ./render.sh
+// How src/core/parser.ts classifies each line of pasted syllabus text. Render with ./render.sh
 digraph parser {
   graph [rankdir=TB, bgcolor=white, fontname="Helvetica", fontsize=12, nodesep=0.4, ranksep=0.35, pad=0.3];
   node  [shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", fontname="Helvetica", fontsize=10];

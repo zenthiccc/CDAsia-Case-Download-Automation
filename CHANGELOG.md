@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-29
+
+### TypeScript + Electron + Svelte 5 migration
+- Migrated the maintained app to TypeScript, Electron (`electron-vite`), and Svelte 5 for macOS and Windows.
+- Moved the original Python implementation (`cdasia_fetch.py`, `syllabus_parser.py`, `gui.py`, `tui.py`, `requirements.txt`) into `python/` as a frozen reference.
+- Ported the core logic into pure, Electron-free TypeScript (`src/core/`): syllabus parser (byte-for-byte parity with Python), YAML validator, accent-insensitive `fold`/`pick`, section folder & `report.csv` merge, path resolver, and reusable `pageScripts.ts`.
+- Added a Vitest suite (`test/`) with a golden parser fixture plus unit tests for `pick`/`fold`, `validate`, and report merging.
+- Built the Electron browser driver (`src/main/cdasia.ts`) with a persistent `persist:cdasia` session in `userData`, plain Chrome User-Agent for OpenAthens/Google SAML SSO, trusted `webContents.sendInputEvent` clicks for MUI controls, and `session.on("will-download")` capture.
+- Added structured `RunEvent` streaming + `AbortSignal` cancellation (`src/main/run.ts`), a Svelte 5 desktop UI with system light/dark mode (`src/renderer/`), plain CLI mode (`npm run cli -- ...`), and `electron-builder.yml` for unsigned `.dmg`/`.exe` installers.
+
 ## 2026-11-10
 
 ### Syllabus parser

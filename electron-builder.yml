@@ -1,0 +1,38 @@
+appId: com.cdasia.casedownloader
+productName: CDAsia Case Downloader
+directories:
+  buildResources: build
+files:
+  - 'out/**'
+  - 'package.json'
+  - '!python/**'
+  - '!syllabi/**'
+  - '!test/**'
+  - '!docs/**'
+  - '!src/**'
+extraResources:
+  - from: templates
+    to: templates
+mac:
+  category: public.app-category.education
+  identity: null
+  notarize: false
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+dmg:
+  artifactName: ${name}-${version}-${arch}.${ext}
+win:
+  executableName: cdasia-case-downloader
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  artifactName: ${name}-${version}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+npmRebuild: false

@@ -1,0 +1,132 @@
+# Cases from example-consti-art7-sec16to17.md (19 found), in syllabus order. Check and edit before downloading.
+# Each case is searched by `citation` first, then by `gr` (G.R. No.).
+# `match`: any one of these words must appear in CDAsia's title. `note`: the prof's note.
+# `year`: used to pick between several hits. Lines starting with # are ignored.
+
+# ARTICLE VII. Executive Department
+# Sec. 16.
+# Nature of the Appointing Power
+- name: "Government v. Springer"
+  citation: "50 Phil 259"
+  note: "power to appoint as executive"
+  match: ["Springer"]
+  year: 1927
+
+- name: "Velicaria-Grafel v. OP"
+  citation: "758 SCRA 414"
+  note: "revocation of midnight appointments"
+  match: ["Velicaria", "Grafel"]
+  year: 2015
+
+# Kinds of Presidential Appointments
+- name: "Pimentel v. Ermita"
+  citation: "471 SCRA 587"
+  note: "acting Secretaries"
+  match: ["Pimentel", "Ermita"]
+  year: 2005
+
+# Scope of the Power of the Commission on Appointments
+- name: "Sarmineto III v. Mison"
+  citation: "156 SCRA 549"
+  note: "1st sentence – enumeration is limited; 3rd sentence – use of the word “alone” as mere lapsus; head of bureau; no CA confirmation"
+  match: ["Sarmineto", "Mison"]
+  year: 1987
+
+- name: "Bautista v. Salonga"
+  citation: "172 SCRA 1260"
+  note: "1st sentence – “other officers” whose appointments are vested in the President; CHR Chair; CA confirmation"
+  match: ["Bautista", "Salonga"]
+  year: 1989
+
+- name: "Quintos-Deles v. CA"
+  citation: "177 SCRA 259"
+  note: "1st sentence - “other officers” whose appointments are vested in the President; sectoral representative; CA confirmation"
+  match: ["Quintos", "Deles"]
+  year: 1989
+
+# CHECK: syllabus says "224 738"; assumed SCRA
+- name: "Pobre v. Mendieta"
+  citation: "224 SCRA 738"
+  note: "2nd sentence – “those whom the President may be authorized by law to appoint”; PRC Commissioner; no CA confirmation"
+  match: ["Pobre", "Mendieta"]
+  year: 1993
+
+- name: "Flores v. Drilon"
+  gr: "104732"
+  note: "2nd sentence – “all other officers whose appointments are not otherwise provided for by law, and those whom he may be authorized by law to appoint”; SBMA Chair and the Mayor of Olongapo City"
+  match: ["Flores", "Drilon"]
+  year: 1993
+
+- name: "Rufino v. Endriga"
+  citation: "496 SCRA 13"
+  note: "2nd sentence – “whose appointments are not otherwise provided by law”"
+  match: ["Rufino", "Endriga"]
+  year: 2006
+
+# Appointment of Officers “lower in rank”
+# May Congress require other appointments to be confirmed by the Commission on Appointments?
+- name: "Tarrosa v. Singson"
+  citation: "232 SCRA 553"
+  note: "CB Gov.; list is exclusive"
+  match: ["Tarrosa", "Singson"]
+  year: 1994
+
+- name: "Calderon v. Carale (OPTIONAL)"
+  citation: "208 SCRA 254"
+  note: "NLRC; list is exclusive"
+  match: ["Calderon", "Carale"]
+  year: 1992
+
+# Recess or Ad-interim Appointments and Temporary Appointments
+# Aquino appointments made between Feb. 2, 1987 and July 27, 1987
+# Bernas Commentary
+# Bernas Intent: p.443-454
+# Sec. 17. Power of Control
+# Power of control
+- name: "Lacson-Magallanes v. Pano"
+  citation: "21 SCRA 395"
+  note: "Presidential power to reverse decision of heads of executive positions; what is non-delegable is what the President has to exercise in person"
+  match: ["Lacson", "Magallanes", "Pano"]
+  year: 1967
+
+- name: "Ang-Angco v. Castillo"
+  citation: "9 SCRA 619"
+  note: "distinguish President’s power over “acts” and “person” of appointee in classified service"
+  match: ["Ang", "Angco", "Castillo"]
+  year: 1963
+
+- name: "Villaluz v. Zaldivar"
+  citation: "15 SCRA 710"
+  note: "power to remove Presidential appointee in unclassified service"
+  match: ["Villaluz", "Zaldivar"]
+  year: 1965
+
+- name: "Joson v. Torres"
+  citation: "290 SCRA 279"
+  note: "power to discipline local officials"
+  match: ["Joson", "Torres"]
+  year: 1998
+
+- name: "KMU v. Dir.-Gen. of NEDA"
+  citation: "487 SCRA 623"
+  note: "also under faithful execution clause"
+  match: ["KMU", "NEDA"]
+  year: 2006
+
+# Power of supervision
+- name: "Drilon v. Lim"
+  citation: "235 SCRA 135"
+  note: "power of DOJ Sec. to declare illegal a City Code is mere exercise of supervision"
+  match: ["Drilon", "Lim"]
+  year: 1994
+
+# Faithful execution clause
+- name: "National Artist for Literature Virgilio Almario"
+  gr: "189028"
+  match: ["Artist", "Literature", "Virgilio", "Almario"]
+  year: 2013
+
+- name: "Ocampo v. Enriquez"
+  gr: "225973"
+  match: ["Ocampo", "Enriquez"]
+  year: 2016

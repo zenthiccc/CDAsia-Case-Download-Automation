@@ -9,12 +9,12 @@ digraph overview {
   cdasia   [label="CDAsia\n(OpenAthens proxy)", shape=cylinder, fillcolor="#f4e9f7", color="#8e5ea2"];
 
   subgraph cluster_tool {
-    label="tool folder (this repo)"; style="rounded,dashed"; color="#999999"; fontcolor="#666666";
-    parser [label="syllabus_parser.py\nto_yaml()"];
-    ui     [label="gui.py / tui.py"];
-    engine [label="cdasia_fetch.py\nmain()"];
-    profile [label=".cdasia_profile/\n(login cookies)", shape=folder, fillcolor="#f5f5f5", color="#888888"];
-    tmpl   [label="templates/\nPROMPT.md · SAMPLE-DIGEST…", shape=note, fillcolor="#f5f5f5", color="#888888"];
+    label="tool folder (Electron + Svelte app)"; style="rounded,dashed"; color="#999999"; fontcolor="#666666";
+    parser  [label="src/core/parser.ts\ntoYaml()"];
+    ui      [label="Svelte GUI / CLI\nsrc/renderer · src/main"];
+    engine  [label="src/main/run.ts + cdasia.ts\nrunDownload()"];
+    profile [label="persist:cdasia\n(userData cookies)", shape=folder, fillcolor="#f5f5f5", color="#888888"];
+    tmpl    [label="templates/\nPROMPT.md · SAMPLE-DIGEST…", shape=note, fillcolor="#f5f5f5", color="#888888"];
   }
 
   subgraph cluster_section {
@@ -28,7 +28,7 @@ digraph overview {
   syllabus -> parser [label="text"];
   parser -> ui [label="draft yaml"];
   ui -> you [dir=both, label="edit"];
-  ui -> yaml [label="prepare_section()"];
+  ui -> yaml [label="prepareSection()"];
   yaml -> engine;
   engine -> cdasia [dir=both, label="search · download"];
   profile -> engine [style=dashed, arrowhead=none];

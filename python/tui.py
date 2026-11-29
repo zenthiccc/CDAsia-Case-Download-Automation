@@ -88,7 +88,7 @@ def main():
 
     syllabus = choose_syllabus()
     parent = Path(Prompt.ask("Create the folder in",
-                             default=settings.get("parent", str(engine.HERE.parent)))).expanduser()
+                             default=settings.get("parent", str(engine.HERE.parent.parent)))).expanduser()
     name = ""
     while not name:
         name = engine.safe_filename(Prompt.ask("Folder name", default=syllabus.stem))
