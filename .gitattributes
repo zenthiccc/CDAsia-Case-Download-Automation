@@ -1,7 +1,0 @@
-# Exclude the frozen Python archive and diagram sources from GitHub language stats
-python/** linguist-vendored
-docs/diagrams/*.dot linguist-documentation
-docs/diagrams/*.svg linguist-generated
-
-# Keep golden test fixtures LF across platforms
-test/fixtures/** text eol=lf
