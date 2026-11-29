@@ -89,11 +89,12 @@
   }
 
   async function handleSyllabusChange(event: Event): Promise<void> {
-    const value = (event.currentTarget as HTMLSelectElement).value
+    const selectEl = event.currentTarget as HTMLSelectElement
+    const value = selectEl.value
     if (value === BROWSE_VALUE) {
       const picked = await window.api.pickFile()
       if (!picked) {
-        // Revert dropdown to previous selection
+        selectEl.value = selectedSyllabus
         return
       }
       if (!syllabi.some((s) => s.path === picked.path)) {

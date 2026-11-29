@@ -115,11 +115,12 @@ export class CdasiaDriver {
 
   open(): void {
     const ses = session.fromPartition(PARTITION)
-    // Strip Electron/<ver> and app/<ver> so Google/Microsoft SAML SSO treats this as plain Chrome.
+    // Strip Electron/<ver> and the app name/version (which may contain spaces when packaged)
+    // so Google/Microsoft SAML SSO treats this as plain Chrome.
     const chromeUa = ses
       .getUserAgent()
       .replace(/\s+Electron\/[\d.]+/g, '')
-      .replace(/\s+\S+\/[\d.]+(?=\s+Chrome\/)/g, '')
+      .replace(/(\(KHTML, like Gecko\))\s+.*?(?=\s+Chrome\/)/, '$1')
     ses.setUserAgent(chromeUa)
     this.ses = ses
 
